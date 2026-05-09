@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dominó de Cristopher</title>
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial,Helvetica,sans-serif;
+}
+
+body{
+    overflow:hidden;
+    background:#181818;
+    touch-action:manipulation;
+}
+
+#menu,
+#pauseMenu,
+#resultScreen{
+    position:fixed;
+    inset:0;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    background:rgba(0,0,0,.92);
+    color:white;
+    z-index:5000;
+}
+
+#pauseMenu,
+#resultScreen{
+    display:none;
+}
+
+#menu h1{
+    font-size:60px;
+    margin-bottom:25px;
+}
+
+.btn{
+    padding:12px 24px;
+    border:none;
+    border-radius:14px;
+    cursor:pointer;
+    font-size:18px;
+    font-weight:bold;
+    background:#d8a45d;
+    transition:.2s;
+    margin:8px;
+}
+
+.btn:hover{
+    transform:scale(1.05);
+}
+
+#game{
+    display:none;
+    width:100vw;
+    height:100vh;
+}
+
+#table{
+    position:fixed;
+    inset:0;
+
+    background:
+    radial-gradient(circle,#7b5834 0%,#4b2f17 55%,#241208 100%);
+}
+
+#turnText{
+    position:absolute;
+    top:12px;
+    left:15px;
+    color:white;
+    font-size:25px;
+    font-weight:bold;
+    z-index:20;
+}
+
+#stockText{
+    position:absolute;
+    top:46px;
+    left:15px;
+    color:white;
+    font-size:17px;
+    z-index:20;
+}
+
+#boardCount{
+    position:absolute;
+    top:72px;
+    left:15px;
+    color:white;
+    font-size:17px;
+    z-index:20;
+}
+
+#pauseBtn{
+    position:absolute;
+    top:10px;
+    right:10px;
+    z-index:20;
+}
+
+#boardZone{
+    position:absolute;
+    top:50%;
+    left:50%;
+    transform:translate(-50%,-50%);
+
+    width:97vw;
+    height:47vh;
+
+    overflow:hidden;
+
+    border-radius:24px;
+
+    background:
+    rgba(255,255,255,.05);
+
+    border:
+    3px solid rgba(255,255,255,.1);
+}
+
+#board{
+    position:relative;
+    width:100%;
+    height:100%;
+}
+
+#aiZone,
+#playerZone{
+    position:absolute;
+    left:50%;
+    transform:translateX(-50%);
+    width:96%;
+
+    background:
+    rgba(0,0,0,.23);
+
+    border-radius:22px;
+
+    padding:10px;
+
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+}
+
+#aiZone{
+    top:10px;
+}
+
+#playerZone{
+    bottom:10px;
+}
+
+#aiLabel,
+#playerLabel{
+    color:white;
+    font-size:21px;
+    margin-bottom:10px;
+    font-weight:bold;
+}
+
+#aiHand,
+#playerHand{
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:center;
+    gap:6px;
+}
+
+#drawBtn{
+    position:absolute;
+    left:50%;
+    transform:translateX(-50%);
+    bottom:185px;
+    z-index:20;
+}
+
+.domino{
+    width:36px;
+    height:72px;
+
+    background:
+    linear-gradient(to bottom,#fff,#dadada);
+
+    border:2px solid #111;
+
+    border-radius:9px;
+
+    display:flex;
+    flex-direction:column;
+
+    position:absolute;
+
+    box-shadow:
+    0 4px 10px rgba(0,0,0,.45);
+
+    user-select:none;
+}
+
+.horizontal{
+    width:72px;
+    height:36px;
+    flex-direction:row;
+}
+
+.middle{
+    width:100%;
+    height:2px;
+    background:black;
+}
+
+.horizontal .middle{
+    width:2px;
+    height:100%;
+}
+
+.half{
+    flex:1;
+
+    display:grid;
+
+    grid-template-columns:
+    repeat(3,1fr);
+
+    place-items:center;
+
+    padding:2px;
+}
+
+.dot{
+    width:5px;
+    height:5px;
+    background:black;
+    border-radius:50%;
+}
+
+.back{
+    position:relative !important;
+
+    background:
+    linear-gradient(45deg,#111,#444);
+}
+
+.handPiece{
+    position:relative !important;
+    cursor:pointer;
+    transition:.2s;
+}
+
+.handPiece:hover{
+    transform:translateY(-6px);
+}
+
+.boardPiece{
+
+    transition:
+    left .25s,
+    top .25s;
+}
+
+.win{
+    color:#79ff79;
+}
+
+.lose{
+    color:#ff7070;
+}
+
+.draw{
+    color:#ffd56d;
+}
+
+@media(max-width:700px){
+
+    .domino{
+        width:28px;
+        height:56px;
+    }
+
+    .horizontal{
+        width:56px;
+        height:28px;
+    }
+
+    .dot{
+        width:4px;
+        height:4px;
+    }
+
+    #drawBtn{
+        bottom:160px;
+    }
+
+    .btn{
+        font-size:15px;
+    }
+
+    #menu h1{
+        font-size:44px;
+    }
+}
+
+</style>
+</head>
+<body>
+
+<div id="menu">
+
+    <h1>DOMINÓ de CRISTOPHER</h1>
+
+    <button
+    class="btn"
+    onclick="startGame()">
+        INICIAR
+    </button>
+
+</div>
+
+<div id="game">
+
+    <div id="table">
+
+        <div id="turnText">
+            Tu turno
+        </div>
+
+        <div id="stockText">
+            Fichas restantes: 14
+        </div>
+
+        <div id="boardCount">
+            Fichas en mesa: 0
+        </div>
+
+        <button
+        class="btn"
+        id="pauseBtn"
+        onclick="pauseGame()">
+            ⏸
+        </button>
+
+        <div id="aiZone">
+
+            <div id="aiLabel">
+                IA
+            </div>
+
+            <div id="aiHand"></div>
+
+        </div>
+
+        <div id="boardZone">
+
+            <div id="board"></div>
+
+        </div>
+
+        <button
+        class="btn"
+        id="drawBtn"
+        onclick="drawAutomatically()">
+            Comer ficha
+        </button>
+
+        <div id="playerZone">
+
+            <div id="playerLabel">
+                Tus fichas
+            </div>
+
+            <div id="playerHand"></div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<div id="pauseMenu">
+
+    <h1 style="font-size:60px;margin-bottom:20px;">
+        PAUSA
+    </h1>
+
+    <button class="btn" onclick="continueGame()">
+        Continuar
+    </button>
+
+    <button class="btn" onclick="restartGame()">
+        Reiniciar
+    </button>
+
+    <button class="btn" onclick="goMenu()">
+        Salir
+    </button>
+
+</div>
+
+<div id="resultScreen">
+
+    <h1
+    id="resultTitle"
+    style="font-size:60px;margin-bottom:20px;">
+    </h1>
+
+    <button
+    class="btn"
+    onclick="restartGame()">
+        Volver a jugar
+    </button>
+
+</div>
+
+<script>
+
+const playerHandDiv=
+document.getElementById("playerHand");
+
+const aiHandDiv=
+document.getElementById("aiHand");
+
+const boardDiv=
+document.getElementById("board");
+
+const stockText=
+document.getElementById("stockText");
+
+const boardCount=
+document.getElementById("boardCount");
+
+const turnText=
+document.getElementById("turnText");
+
+let dominoes=[];
+let stock=[];
+let player=[];
+let ai=[];
+let board=[];
+
+let leftEnd=null;
+let rightEnd=null;
+
+let playerTurn=true;
+let paused=false;
+let busy=false;
+
+let aiTimer=null;
+
+let direction="right";
+
+function generateDominoes(){
+
+    dominoes=[];
+
+    for(let i=0;i<=6;i++){
+
+        for(let j=i;j<=6;j++){
+
+            dominoes.push([i,j]);
+        }
+    }
+
+    dominoes.sort(
+        ()=>Math.random()-0.5
+    );
+}
+
+function createDots(container,num){
+
+    const positions={
+
+        1:[4],
+        2:[0,8],
+        3:[0,4,8],
+        4:[0,2,6,8],
+        5:[0,2,4,6,8],
+        6:[0,2,3,5,6,8]
+    };
+
+    for(let i=0;i<9;i++){
+
+        const cell=
+        document.createElement("div");
+
+        if(
+            positions[num] &&
+            positions[num].includes(i)
+        ){
+
+            const dot=
+            document.createElement("div");
+
+            dot.className="dot";
+
+            cell.appendChild(dot);
+        }
+
+        container.appendChild(cell);
+    }
+}
+
+function createDomino(values,hidden=false,horizontal=false){
+
+    const d=
+    document.createElement("div");
+
+    d.className="domino";
+
+    if(horizontal){
+
+        d.classList.add("horizontal");
+    }
+
+    if(hidden){
+
+        d.classList.add("back");
+
+        return d;
+    }
+
+    const h1=
+    document.createElement("div");
+
+    h1.className="half";
+
+    const middle=
+    document.createElement("div");
+
+    middle.className="middle";
+
+    const h2=
+    document.createElement("div");
+
+    h2.className="half";
+
+    createDots(h1,values[0]);
+    createDots(h2,values[1]);
+
+    d.append(h1,middle,h2);
+
+    return d;
+}
+
+function updateTexts(){
+
+    stockText.innerText=
+    "Fichas restantes: "+stock.length;
+
+    boardCount.innerText=
+    "Fichas en mesa: "+board.length;
+}
+
+function startGame(){
+
+    document.getElementById("menu")
+    .style.display="none";
+
+    document.getElementById("game")
+    .style.display="block";
+
+    setupGame();
+}
+
+function setupGame(){
+
+    clearTimeout(aiTimer);
+
+    paused=false;
+    busy=false;
+
+    generateDominoes();
+
+    player=dominoes.splice(0,7);
+    ai=dominoes.splice(0,7);
+
+    stock=[...dominoes];
+
+    board=[];
+
+    leftEnd=null;
+    rightEnd=null;
+
+    direction="right";
+
+    playerTurn=true;
+
+    boardDiv.innerHTML="";
+
+    renderHands();
+
+    updateTexts();
+}
+
+function renderHands(){
+
+    playerHandDiv.innerHTML="";
+    aiHandDiv.innerHTML="";
+
+    player.forEach((piece,index)=>{
+
+        const d=
+        createDomino(piece);
+
+        d.classList.add("handPiece");
+
+        d.onclick=()=>{
+
+            if(
+                !playerTurn ||
+                paused ||
+                busy
+            ) return;
+
+            playPlayerPiece(index);
+        };
+
+        playerHandDiv.appendChild(d);
+    });
+
+    ai.forEach(()=>{
+
+        aiHandDiv.appendChild(
+            createDomino([],true)
+        );
+    });
+}
+
+function addPiece(piece){
+
+    const horizontal =
+    piece[0] !== piece[1];
+
+    const width =
+    horizontal ? 72 : 36;
+
+    const height =
+    horizontal ? 36 : 72;
+
+    const dom =
+    createDomino(
+        piece,
+        false,
+        horizontal
+    );
+
+    dom.classList.add("boardPiece");
+
+    if(board.length===0){
+
+        const startX =
+        (boardDiv.clientWidth/2)-36;
+
+        const startY =
+        (boardDiv.clientHeight/2)-18;
+
+        dom.style.left =
+        startX+"px";
+
+        dom.style.top =
+        startY+"px";
+
+        boardDiv.appendChild(dom);
+
+        board.push({
+
+            values:piece,
+
+            x:startX,
+            y:startY,
+
+            width,
+            height,
+
+            horizontal
+        });
+
+        leftEnd=piece[0];
+        rightEnd=piece[1];
+
+        updateTexts();
+
+        return;
+    }
+
+    const last =
+    board[board.length-1];
+
+    let x = last.x;
+    let y = last.y;
+
+    const spacing = 4;
+
+    if(direction==="right"){
+
+        x =
+        last.x +
+        last.width +
+        spacing;
+
+        y =
+        last.y;
+
+        if(
+            x + width >
+            boardDiv.clientWidth - 20
+        ){
+
+            direction="down";
+
+            x =
+            last.x;
+
+            y =
+            last.y +
+            last.height +
+            8;
+        }
+    }
+
+    else if(direction==="down"){
+
+        x =
+        last.x;
+
+        y =
+        last.y +
+        last.height +
+        spacing;
+
+        direction="left";
+    }
+
+    else if(direction==="left"){
+
+        x =
+        last.x -
+        width -
+        spacing;
+
+        y =
+        last.y;
+
+        if(x<10){
+
+            direction="down2";
+
+            x =
+            last.x;
+
+            y =
+            last.y +
+            last.height +
+            8;
+        }
+    }
+
+    else if(direction==="down2"){
+
+        x =
+        last.x;
+
+        y =
+        last.y +
+        last.height +
+        spacing;
+
+        direction="right";
+    }
+
+    if(
+        y + height >
+        boardDiv.clientHeight - 10
+    ){
+
+        y = 20;
+    }
+
+    dom.style.left =
+    x+"px";
+
+    dom.style.top =
+    y+"px";
+
+    boardDiv.appendChild(dom);
+
+    board.push({
+
+        values:piece,
+
+        x,
+        y,
+
+        width,
+        height,
+
+        horizontal
+    });
+
+    updateTexts();
+}
+
+function canPlay(piece){
+
+    if(board.length===0)
+    return true;
+
+    return(
+
+        piece[0]===leftEnd ||
+        piece[1]===leftEnd ||
+        piece[0]===rightEnd ||
+        piece[1]===rightEnd
+    );
+}
+
+function placePiece(piece){
+
+    if(board.length===0){
+
+        addPiece(piece);
+
+        leftEnd=piece[0];
+        rightEnd=piece[1];
+
+        return;
+    }
+
+    if(piece[0]===rightEnd){
+
+        addPiece(piece);
+
+        rightEnd=piece[1];
+
+        return;
+    }
+
+    if(piece[1]===rightEnd){
+
+        addPiece([
+            piece[1],
+            piece[0]
+        ]);
+
+        rightEnd=piece[0];
+    }
+}
+
+function playPlayerPiece(index){
+
+    const piece=[...player[index]];
+
+    if(!canPlay(piece)){
+
+        alert("Movimiento inválido");
+        return;
+    }
+
+    busy=true;
+
+    placePiece(piece);
+
+    player.splice(index,1);
+
+    renderHands();
+
+    if(player.length===0){
+
+        endGame(
+            "¡GANASTE!",
+            "win"
+        );
+
+        return;
+    }
+
+    playerTurn=false;
+
+    turnText.innerText=
+    "Turno IA";
+
+    aiTimer=
+    setTimeout(aiPlay,700);
+
+    setTimeout(()=>{
+
+        busy=false;
+
+    },300);
+}
+
+function hasPlayablePiece(hand){
+
+    return hand.some(
+        piece=>canPlay(piece)
+    );
+}
+
+function drawAutomatically(){
+
+    if(
+        !playerTurn ||
+        paused ||
+        busy
+    ) return;
+
+    if(hasPlayablePiece(player)){
+
+        alert("Ya puedes jugar");
+        return;
+    }
+
+    busy=true;
+
+    const interval=
+    setInterval(()=>{
+
+        if(stock.length===0){
+
+            clearInterval(interval);
+
+            busy=false;
+
+            passTurn();
+
+            return;
+        }
+
+        player.push(stock.pop());
+
+        renderHands();
+
+        updateTexts();
+
+        if(hasPlayablePiece(player)){
+
+            clearInterval(interval);
+
+            busy=false;
+        }
+
+    },300);
+}
+
+function aiPlay(){
+
+    if(paused)
+    return;
+
+    let played=false;
+
+    for(let i=0;i<ai.length;i++){
+
+        if(canPlay(ai[i])){
+
+            placePiece(ai[i]);
+
+            ai.splice(i,1);
+
+            played=true;
+
+            break;
+        }
+    }
+
+    if(!played){
+
+        playerTurn=true;
+
+        turnText.innerText=
+        "Tu turno";
+
+        return;
+    }
+
+    renderHands();
+
+    updateTexts();
+
+    if(ai.length===0){
+
+        endGame(
+            "PERDISTE",
+            "lose"
+        );
+
+        return;
+    }
+
+    playerTurn=true;
+
+    turnText.innerText=
+    "Tu turno";
+}
+
+function passTurn(){
+
+    playerTurn=false;
+
+    turnText.innerText=
+    "Turno IA";
+
+    aiTimer=
+    setTimeout(aiPlay,700);
+}
+
+function pauseGame(){
+
+    paused=true;
+
+    clearTimeout(aiTimer);
+
+    document.getElementById("pauseMenu")
+    .style.display="flex";
+}
+
+function continueGame(){
+
+    paused=false;
+
+    document.getElementById("pauseMenu")
+    .style.display="none";
+
+    if(!playerTurn){
+
+        aiTimer=
+        setTimeout(aiPlay,500);
+    }
+}
+
+function endGame(text,style){
+
+    clearTimeout(aiTimer);
+
+    const title=
+    document.getElementById("resultTitle");
+
+    title.innerText=text;
+
+    title.className=style;
+
+    document.getElementById("resultScreen")
+    .style.display="flex";
+}
+
+function restartGame(){
+
+    document.getElementById("pauseMenu")
+    .style.display="none";
+
+    document.getElementById("resultScreen")
+    .style.display="none";
+
+    setupGame();
+}
+
+function goMenu(){
+
+    clearTimeout(aiTimer);
+
+    document.getElementById("pauseMenu")
+    .style.display="none";
+
+    document.getElementById("resultScreen")
+    .style.display="none";
+
+    document.getElementById("game")
+    .style.display="none";
+
+    document.getElementById("menu")
+    .style.display="flex";
+}
+
+</script>
+
+</body>
+</html>
